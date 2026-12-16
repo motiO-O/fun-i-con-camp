@@ -40,10 +40,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: devcontainer を組み立てて npm test を実行
-        uses: devcontainers/ci@v0.3
-        env:
-          COMPOSE_BAKE: 'false'   # 新しいビルド方式は devcontainer CLI と噛み合わないため無効化
+      - uses: actions/setup-node@v4
         with:
-          push: never
-          runCmd: npm run db:setup && npm test
+          node-version: 22
+      - run: npm install -g @devcontainers/cli
+      # Codespaces と同じ手順：コンテナ（app + db）を起動し、postCreateCommand（npm install と DB の準備）まで実行
+      - name: devcontainer を起動
+        run: devcontainer up --workspace-folder .
+        env:
+          BUILDX_BAKE_ENTITLEMENTS_FS: '0'   # 新しい docker compose のビルド権限確認を無効化（CI環境の都合）
+      - name: devcontainer の中で npm test を実行
+        run: devcontainer exec --workspace-folder . npm test
